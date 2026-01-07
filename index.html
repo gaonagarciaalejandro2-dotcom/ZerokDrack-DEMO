@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analizador Minimalista</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #121212;
+    font-family: sans-serif;
+  }
+
+  #container {
+    position: relative;
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+  }
+
+  input[type="file"] {
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 6px;
+    background: #222;
+    color: #fff;
+    cursor: pointer;
+    margin-bottom: 1rem;
+    font-size: 1rem;
+  }
+
+  #preview {
+    width: 100%;
+    border-radius: 10px;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    filter: brightness(30%);
+  }
+
+  #analizando {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: white;
+    text-shadow: 0 0 10px #000;
+  }
+
+  #resultado {
+    display: none;
+    font-size: 1.2rem;
+    line-height: 1.6;
+    text-align: left;
+    white-space: pre-wrap;
+    color: #fff;
+    animation: typewriter 5s steps(100) forwards;
+  }
+
+  @keyframes typewriter {
+    from { width: 0; }
+    to { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="container">
+  <input type="file" id="upload" accept="image/*">
+  <canvas id="canvasPreview"></canvas>
+  <div id="analizando"></div>
+  <div id="resultado"></div>
+</div>
+
+<script>
+const upload = document.getElementById('upload');
+const canvas = document.getElementById('canvasPreview');
+const ctx = canvas.getContext('2d');
+const analizando = document.getElementById('analizando');
+const resultado = document.getElementById('resultado');
+
+// Tu dirección NTP
+const textoFinal = "Pais: Mexico\nEstado: Nuevo Leon\nCalle: 5 de Mayo, Degollado, G. O. Salazar\nCordenadas: 24.82592694313515, -100.07706590008809\nPullum: Centro, Galeana\nLugares Cercanos: Hotel Magdalena, Presidencia Municipal de Galeana Nuevo Leon, Agencia de ministerio publico\nHora: 10:32 a.m.";
+
+upload.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+
+  img.onload = () => {
+    // Ajustar canvas al tamaño de la imagen
+    canvas.width = img.width;
+    canvas.height = img.height;
+    canvas.style.width = "100%";
+    canvas.style.borderRadius = "10px";
+    canvas.style.opacity = 0;
+    setTimeout(() => canvas.style.opacity = 1, 50);
+
+    // Inicializar animación
+    analizando.style.display = 'block';
+    analizando.textContent = 'Analizando... 0%';
+    resultado.style.display = 'none';
+    upload.style.display = 'none';
+
+    let progress = 0;
+    const duration = 5000; // 5 segundos
+    const stepTime = 50;
+    const increment = 100 / (duration / stepTime);
+
+    const interval = setInterval(() => {
+      progress += increment;
+      if (progress >= 100) {
+        progress = 100;
+        clearInterval(interval);
+
+        // Al finalizar, ocultar canvas y porcentaje
+        canvas.style.display = 'none';
+        analizando.style.display = 'none';
+
+        // Mostrar texto final con escritura
+        resultado.style.display = 'block';
+        typeWriter(resultado, textoFinal, 0);
+      }
+
+      // Actualizar porcentaje
+      analizando.textContent = `Analizando... ${Math.floor(progress)}%`;
+
+      // Actualizar brillo de la imagen
+      const brightness = 30 + (progress * 0.7); // 30% -> 100%
+      ctx.filter = `brightness(${brightness}%)`;
+
+      // Dibujar la imagen por "chunks" simulando construcción progresiva
+      const chunks = 50; // dividir imagen en 50 cuadros
+      const chunkHeight = img.height / chunks;
+      const visibleChunks = Math.floor((progress / 100) * chunks);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < visibleChunks; i++) {
+        ctx.drawImage(img, 0, i * chunkHeight, img.width, chunkHeight, 0, i * chunkHeight, canvas.width, chunkHeight);
+      }
+
+    }, stepTime);
+  }
+});
+
+// Función de escritura letra por letra
+function typeWriter(element, text, i) {
+  if (i < text.length) {
+    element.textContent += text.charAt(i);
+    setTimeout(() => typeWriter(element, text, i + 1), 50);
+  }
+}
+</script>
+
+</body>
+</html>
